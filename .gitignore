@@ -8,7 +8,7 @@ __pycache__/
 venv/
 
 # Environment Variables
-.env.example
+.env
 
 # VS Code
 .vscode/
