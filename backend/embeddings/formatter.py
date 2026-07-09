@@ -3,83 +3,54 @@ from backend.chunker.models import CodeChunk
 
 class EmbeddingFormatter:
     """
-    Formats a CodeChunk into a rich text document that is used
-    for generating vector embeddings.
+    Creates compact embedding text for semantic code retrieval.
     """
+
+    MAX_CODE_CHARS = 1200
 
     @staticmethod
     def format(chunk: CodeChunk) -> str:
 
-        sections = []
+        parts = []
 
-        # ==========================================================
-        # Document Header
-        # ==========================================================
+        # --------------------------------------------------
+        # Symbol Information
+        # --------------------------------------------------
 
-        sections.append("=" * 60)
-        sections.append("ChatWithCode Embedding Document v1")
-        sections.append("=" * 60)
-        sections.append("")
+        parts.append(f"Type: {chunk.chunk_type.value}")
 
-        # ==========================================================
-        # Repository Information
-        # ==========================================================
+        parts.append(f"Name: {chunk.qualified_name}")
 
-        sections.append("=" * 60)
-        sections.append("Repository Information")
-        sections.append("=" * 60)
+        parts.append(f"File: {chunk.path}")
 
-        sections.append(f"Repository      : {chunk.repository}")
-        sections.append(f"File            : {chunk.path}")
-        sections.append(f"Language        : {chunk.language}")
-        sections.append(f"Type            : {chunk.chunk_type.value}")
-        sections.append(f"Qualified Name  : {chunk.qualified_name}")
-
-        if chunk.parent_symbol:
-            sections.append(f"Parent Symbol   : {chunk.parent_symbol}")
-
-        sections.append(
-            f"Source Lines    : {chunk.start_line}-{chunk.end_line}"
-        )
-
-        sections.append("")
-
-        # ==========================================================
+        # --------------------------------------------------
         # Documentation
-        # ==========================================================
+        # --------------------------------------------------
 
         if chunk.docstring:
+            parts.append(f"Docstring: {chunk.docstring}")
 
-            sections.append("=" * 60)
-            sections.append("Documentation")
-            sections.append("=" * 60)
-
-            sections.append(chunk.docstring)
-            sections.append("")
-
-        # ==========================================================
+        # --------------------------------------------------
         # Decorators
-        # ==========================================================
+        # --------------------------------------------------
 
         if chunk.decorators:
+            parts.append(
+                "Decorators: "
+                + ", ".join(chunk.decorators)
+            )
 
-            sections.append("=" * 60)
-            sections.append("Decorators")
-            sections.append("=" * 60)
+        # --------------------------------------------------
+        # Code
+        # --------------------------------------------------
 
-            for decorator in chunk.decorators:
-                sections.append(f"- {decorator}")
+        code = chunk.content.strip()
 
-            sections.append("")
+        # Prevent extremely large chunks
+        if len(code) > EmbeddingFormatter.MAX_CODE_CHARS:
+            code = code[:EmbeddingFormatter.MAX_CODE_CHARS]
 
-        # ==========================================================
-        # Source Code
-        # ==========================================================
+        parts.append("Code:")
+        parts.append(code)
 
-        sections.append("=" * 60)
-        sections.append("Implementation")
-        sections.append("=" * 60)
-
-        sections.append(chunk.content)
-
-        return "\n".join(sections)
+        return "\n".join(parts)
