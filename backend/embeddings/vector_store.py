@@ -86,31 +86,32 @@ class VectorStore:
         print(f"Vector store loaded from: {save_path}")
     # ---------------------------------------------------------
 
-    def search(
-        self,
-        query_embedding: np.ndarray,
-        k: int = 5,
-    ) -> List[CodeChunk]:
+    def search(self, query_embedding: np.ndarray, k: int):
         """
         Search for the most similar code chunks.
-        """
 
+        Args:
+            query_embedding (np.ndarray): The embedding of the query.
+            k (int): The number of nearest neighbors to retrieve.
+
+        Returns:
+            Tuple[List[float], List[CodeChunk]]: Similarity scores and the most similar code chunks.
+        """
+        # Ensure the query embedding has the correct shape
         if query_embedding.ndim == 1:
             query_embedding = query_embedding.reshape(1, -1)
 
-        scores, indices = self.index.search(
-            query_embedding.astype(np.float32),
-            k,
-        )
+        # Perform the search
+        scores, indices = self.index.search(query_embedding, k)
 
         results = []
+        similarities = []
 
-        for idx in indices[0]:
-
-            if idx == -1:
+        # Map scores and indices to the corresponding chunks
+        for score, idx in zip(scores[0], indices[0]):
+            if idx == -1:  # Skip invalid indices
                 continue
-
+            similarities.append(float(score))
             results.append(self.chunks[idx])
 
-        return results
-            
+        return similarities, results
